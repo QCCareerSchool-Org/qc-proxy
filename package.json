@@ -1,5 +1,5 @@
 {
-  "name": "brevo-proxy",
+  "name": "qc-proxy",
   "version": "1.0.0",
   "description": "Proxies header-validated API requests on to a third party",
   "license": "UNLICENSED",

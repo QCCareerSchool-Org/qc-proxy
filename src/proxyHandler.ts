@@ -11,9 +11,11 @@ interface ProxyHandlerOptions {
 }
 
 /**
+ * Creates an Express handler that validates X-Secret, strips proxy-only headers, and forwards the request to a trusted upstream API.
+ * Mount this handler on an explicit route prefix so req.url contains only the upstream path and query string.
  *
- * @param options
- * @returns
+ * @param options Trusted server-side proxy configuration.
+ * @returns Express middleware that proxies matching requests.
  */
 export const createProxyHandler = (options: ProxyHandlerOptions): RequestHandler => {
   const baseUrl = options.baseUrl;
@@ -46,6 +48,7 @@ export const createProxyHandler = (options: ProxyHandlerOptions): RequestHandler
 
       res.status(response.status);
 
+      // Preserve upstream response headers except transport-specific hop-by-hop headers.
       response.headers.forEach((value, name) => {
         if (!hopByHopHeaders.has(name.toLowerCase())) {
           res.setHeader(name, value);
@@ -81,18 +84,21 @@ const hopByHopHeaders = new Set([
 ]);
 
 /**
+ * Returns the raw request body produced by express.raw.
+ * Falls back to an empty byte array if future middleware changes leave req.body in another shape.
  *
- * @param req
- * @returns
+ * @param req Incoming Express request.
+ * @returns Fetch-compatible request body bytes.
  */
 const getRequestBody = (req: Request): Uint8Array<ArrayBuffer> => {
   return Buffer.isBuffer(req.body) ? new Uint8Array(req.body) : new Uint8Array();
 };
 
 /**
+ * Builds the upstream header set by removing hop-by-hop headers and the app-only X-Secret header.
  *
- * @param requestHeaders
- * @returns
+ * @param requestHeaders Headers from the incoming Express request.
+ * @returns Headers safe to forward to the upstream API.
  */
 const getForwardHeaders = (requestHeaders: Request['headers']): Headers => {
   const headers = new Headers();
