@@ -6,7 +6,7 @@ const config = {
   collectCoverage: true,
   coverageDirectory: 'coverage/integration',
   displayName: 'integration',
-  testMatch: [ '<rootDir>/src/**/*.integration.test.ts' ],
+  testMatch: [ '<rootDir>/test/**/*.integration.test.ts' ],
 };
 
 export default config;

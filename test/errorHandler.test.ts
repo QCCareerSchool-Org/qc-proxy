@@ -1,9 +1,9 @@
 import { jest } from '@jest/globals';
 import type { NextFunction, Request, Response } from 'express';
 
-import { PROXY_ERROR_HEADER, PROXY_ERROR_SOURCE } from './constants.js';
-import { errorHandler } from './errorHandler.js';
-import { createHttpError } from './httpError.js';
+import { PROXY_ERROR_HEADER, PROXY_ERROR_SOURCE } from '../src/constants.js';
+import { errorHandler } from '../src/errorHandler.js';
+import { createHttpError } from '../src/httpError.js';
 
 interface MockResponse {
   headers: Record<string, string>;

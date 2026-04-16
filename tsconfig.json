@@ -50,6 +50,12 @@
     "src/**/*.cts",
     "src/**/*.js",
     "src/**/*.mjs",
-    "src/**/*.cjs"
+    "src/**/*.cjs",
+    "test/**/*.ts",
+    "test/**/*.mts",
+    "test/**/*.cts",
+    "test/**/*.js",
+    "test/**/*.mjs",
+    "test/**/*.cjs"
   ]
 }

@@ -1,8 +1,8 @@
 import { jest } from '@jest/globals';
 import request from 'supertest';
 
-import { createApp } from './app.js';
-import { APP_SECRET_HEADER, PROXY_ERROR_HEADER, PROXY_ERROR_SOURCE } from './constants.js';
+import { createApp } from '../src/app.js';
+import { APP_SECRET_HEADER, PROXY_ERROR_HEADER, PROXY_ERROR_SOURCE } from '../src/constants.js';
 
 const createTestApp = (): ReturnType<typeof createApp> => {
   return createApp({

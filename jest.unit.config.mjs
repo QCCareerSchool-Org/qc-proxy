@@ -6,7 +6,7 @@ const config = {
   collectCoverage: true,
   coverageDirectory: 'coverage/unit',
   displayName: 'unit',
-  testMatch: [ '<rootDir>/src/**/*.test.ts' ],
+  testMatch: [ '<rootDir>/test/**/*.test.ts' ],
   testPathIgnorePatterns: [ '\\.integration\\.test\\.ts$' ],
 };
 

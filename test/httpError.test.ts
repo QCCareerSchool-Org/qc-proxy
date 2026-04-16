@@ -1,4 +1,4 @@
-import { createHttpError, HttpError } from './httpError.js';
+import { createHttpError, HttpError } from '../src/httpError.js';
 
 describe('HttpError', () => {
   it('stores the HTTP status and standard reason phrase', () => {

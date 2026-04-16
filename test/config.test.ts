@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 
-import type { config as Config } from './config.js';
+import type { config as Config } from '../src/config.js';
 
 const originalEnv = process.env;
 
@@ -8,7 +8,7 @@ const loadConfig = async (env: NodeJS.ProcessEnv = {}): Promise<typeof Config> =
   jest.resetModules();
   process.env = { ...env };
 
-  const module = await import('./config.js');
+  const module = await import('../src/config.js');
 
   return module.config;
 };

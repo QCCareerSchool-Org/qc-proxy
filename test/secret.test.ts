@@ -1,4 +1,4 @@
-import { isValidSecret } from './secret.js';
+import { isValidSecret } from '../src/secret.js';
 
 describe('isValidSecret', () => {
   it('accepts a matching secret', () => {
