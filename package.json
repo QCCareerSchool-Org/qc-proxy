@@ -6,6 +6,7 @@
   "author": "QC Career School",
   "type": "module",
   "main": "dist/index.js",
+  "private": true,
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "clean:coverage": "node -e \"require('node:fs').rmSync('coverage', { recursive: true, force: true })\"",
