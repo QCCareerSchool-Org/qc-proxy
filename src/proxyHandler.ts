@@ -1,12 +1,14 @@
 import type { Request, RequestHandler } from 'express';
 
+import { APP_SECRET_HEADER } from './constants.js';
+import { createHttpError } from './httpError.js';
 import { isValidSecret } from './secret.js';
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30000;
 
 interface ProxyHandlerOptions {
+  appSecret: string | undefined;
   baseUrl: string;
-  proxySecret: string | undefined;
   requestTimeoutMs?: number;
 }
 
@@ -18,13 +20,13 @@ interface ProxyHandlerOptions {
  * @returns Express middleware that proxies matching requests.
  */
 export const createProxyHandler = (options: ProxyHandlerOptions): RequestHandler => {
+  const appSecret = options.appSecret;
   const baseUrl = options.baseUrl;
-  const proxySecret = options.proxySecret;
   const requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
 
-  return async (req, res) => {
-    if (!isValidSecret(proxySecret, req.get('x-secret'))) {
-      res.status(401).json({ error: 'Unauthorized' });
+  return async (req, res, next) => {
+    if (!isValidSecret(appSecret, req.get(APP_SECRET_HEADER))) {
+      next(createHttpError(401));
       return;
     }
 
@@ -59,8 +61,7 @@ export const createProxyHandler = (options: ProxyHandlerOptions): RequestHandler
       const responseBody = Buffer.from(await response.arrayBuffer());
       res.send(responseBody);
     } catch (error) {
-      console.error('Proxy request failed', error);
-      res.status(502).json({ error: 'Bad Gateway' });
+      next(createHttpError(502, { cause: error }));
     } finally {
       clearTimeout(timeout);
     }
@@ -80,7 +81,7 @@ const hopByHopHeaders = new Set([
   'trailer',
   'transfer-encoding',
   'upgrade',
-  'x-secret',
+  APP_SECRET_HEADER,
 ]);
 
 /**

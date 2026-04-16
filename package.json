@@ -8,25 +8,32 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "clean:coverage": "node -e \"require('node:fs').rmSync('coverage', { recursive: true, force: true })\"",
+    "test": "npm run clean:coverage && npm run test:unit && npm run test:integration",
+    "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.integration.config.mjs",
+    "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.unit.config.mjs",
     "lint": "eslint src",
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "bytes": "^3.1.2",
     "express": "^5.2.1",
     "helmet": "^8.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "@stylistic/eslint-plugin": "^5.10.0",
+    "@types/bytes": "^3.1.5",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/node": "^25.0.2",
+    "@types/supertest": "^7.2.0",
     "eslint": "^9.39.4",
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-import": "^2.32.0",
     "jest": "^30.3.0",
     "jiti": "^2.6.1",
+    "supertest": "^7.2.2",
     "ts-jest": "^29.4.9",
     "typescript": "^6.0.2",
     "typescript-eslint": "^8.58.2"
