@@ -4,14 +4,23 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { APP_SECRET_HEADER, PROXY_ERROR_HEADER, PROXY_ERROR_SOURCE } from '../src/constants.js';
 
-const createTestApp = (): ReturnType<typeof createApp> => {
-  return createApp({
+const createTestApp = (overrides: Partial<Parameters<typeof createApp>[0]> = {}): ReturnType<typeof createApp> => {
+  const options: Parameters<typeof createApp>[0] = {
     appSecret: 'test-secret',
     baseUrls: {
       brevo: 'https://api.brevo.com',
     },
     bodyLimit: '1mb',
     requestTimeoutMs: 1000,
+  };
+
+  return createApp({
+    ...options,
+    ...overrides,
+    baseUrls: {
+      ...options.baseUrls,
+      ...overrides.baseUrls,
+    },
   });
 };
 
@@ -31,6 +40,15 @@ describe('app', () => {
       .expect(401)
       .expect(PROXY_ERROR_HEADER, 'true')
       .expect({ error: 'Unauthorized', source: PROXY_ERROR_SOURCE });
+  });
+
+  it('rejects protocol-relative target URLs', async () => {
+    await request(createTestApp())
+      .get('/brevo//evil.test/v3/account')
+      .set(APP_SECRET_HEADER, 'test-secret')
+      .expect(400)
+      .expect(PROXY_ERROR_HEADER, 'true')
+      .expect({ error: 'Bad Request', source: PROXY_ERROR_SOURCE });
   });
 
   it('forwards valid proxy requests to the configured upstream base URL', async () => {
@@ -71,5 +89,44 @@ describe('app', () => {
     const requestInit = fetchSpy.mock.calls[0]?.[1];
 
     expect(requestInit).not.toHaveProperty('body');
+  });
+
+  it('passes through upstream error responses', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ message: 'upstream unavailable' }), {
+      headers: { 'content-type': 'application/json' },
+      status: 503,
+    }));
+
+    await request(createTestApp())
+      .get('/brevo/v3/account')
+      .set(APP_SECRET_HEADER, 'test-secret')
+      .expect(503)
+      .expect({ message: 'upstream unavailable' });
+  });
+
+  it('returns 504 when the upstream request times out', async () => {
+    const abortError = new Error('aborted');
+    abortError.name = 'AbortError';
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(abortError);
+
+    await request(createTestApp())
+      .get('/brevo/v3/account')
+      .set(APP_SECRET_HEADER, 'test-secret')
+      .expect(504)
+      .expect(PROXY_ERROR_HEADER, 'true')
+      .expect({ error: 'Gateway Timeout', source: PROXY_ERROR_SOURCE });
+  });
+
+  it('returns 413 when the request body exceeds the configured limit', async () => {
+    await request(createTestApp({ bodyLimit: '5b' }))
+      .post('/brevo/v3/smtp/email')
+      .set(APP_SECRET_HEADER, 'test-secret')
+      .set('content-type', 'text/plain')
+      .send('too large')
+      .expect(413)
+      .expect(PROXY_ERROR_HEADER, 'true')
+      .expect({ error: 'Payload Too Large', source: PROXY_ERROR_SOURCE });
   });
 });

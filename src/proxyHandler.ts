@@ -21,7 +21,7 @@ interface ProxyHandlerOptions {
  */
 export const createProxyHandler = (options: ProxyHandlerOptions): RequestHandler => {
   const appSecret = options.appSecret;
-  const baseUrl = options.baseUrl;
+  const baseUrl = new URL(options.baseUrl);
   const requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
 
   return async (req, res, next) => {
@@ -30,7 +30,7 @@ export const createProxyHandler = (options: ProxyHandlerOptions): RequestHandler
       return;
     }
 
-    const targetUrl = new URL(req.url, baseUrl);
+    const targetUrl = getTargetUrl(req.url, baseUrl);
 
     const abortController = new AbortController();
     const timeout = setTimeout(() => abortController.abort(), requestTimeoutMs);
@@ -61,11 +61,38 @@ export const createProxyHandler = (options: ProxyHandlerOptions): RequestHandler
       const responseBody = Buffer.from(await response.arrayBuffer());
       res.send(responseBody);
     } catch (error) {
-      next(createHttpError(502, { cause: error }));
+      next(createHttpError(isAbortError(error) ? 504 : 502, { cause: error }));
     } finally {
       clearTimeout(timeout);
     }
   };
+};
+
+/**
+ * Builds the upstream URL while rejecting absolute and protocol-relative request paths.
+ * This keeps proxied requests pinned to the configured upstream origin.
+ *
+ * @param requestUrl Express request URL after the proxy mount path.
+ * @param baseUrl Trusted upstream API base URL.
+ * @returns Target upstream URL for the proxied request.
+ */
+const getTargetUrl = (requestUrl: string, baseUrl: URL): URL => {
+  if (requestUrl.startsWith('//') || /^[a-z][a-z\d+\-.]*:/iu.test(requestUrl)) {
+    throw createHttpError(400);
+  }
+
+  const targetUrl = new URL(requestUrl, baseUrl);
+
+  // Keep this final guard in case URL parsing behavior or earlier checks change.
+  if (targetUrl.origin !== baseUrl.origin) {
+    throw createHttpError(400);
+  }
+
+  return targetUrl;
+};
+
+const isAbortError = (error: unknown): boolean => {
+  return error instanceof Error && error.name === 'AbortError';
 };
 
 const hopByHopHeaders = new Set([

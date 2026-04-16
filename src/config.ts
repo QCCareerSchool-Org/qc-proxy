@@ -14,7 +14,7 @@ const getRequiredEnv = (name: string): string => {
   return value;
 };
 
-const getOptionalNumberEnv = (name: string, defaultValue: number): number => {
+const getOptionalIntegerEnv = (name: string, defaultValue: number, isValid: (value: number) => boolean, description: string): number => {
   const value = process.env[name];
 
   if (value === undefined) {
@@ -23,8 +23,8 @@ const getOptionalNumberEnv = (name: string, defaultValue: number): number => {
 
   const parsedValue = Number(value);
 
-  if (!Number.isFinite(parsedValue)) {
-    throw new Error(`Environment variable ${name} must be a finite number`);
+  if (!Number.isInteger(parsedValue) || !isValid(parsedValue)) {
+    throw new Error(`Environment variable ${name} must be ${description}`);
   }
 
   return parsedValue;
@@ -46,6 +46,6 @@ export const config = {
     brevo: 'https://api.brevo.com',
   },
   bodyLimit: getOptionalByteSizeEnv('BODY_LIMIT', DEFAULT_BODY_LIMIT),
-  port: getOptionalNumberEnv('PORT', DEFAULT_PORT),
-  requestTimeoutMs: getOptionalNumberEnv('REQUEST_TIMEOUT_MS', DEFAULT_REQUEST_TIMEOUT_MS),
+  port: getOptionalIntegerEnv('PORT', DEFAULT_PORT, value => value >= 1 && value <= 65535, 'an integer from 1 to 65535'),
+  requestTimeoutMs: getOptionalIntegerEnv('REQUEST_TIMEOUT_MS', DEFAULT_REQUEST_TIMEOUT_MS, value => value > 0, 'a positive integer'),
 };

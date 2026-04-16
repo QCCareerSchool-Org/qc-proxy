@@ -48,12 +48,20 @@ describe('config', () => {
     await expect(loadConfig()).rejects.toThrow('Missing required environment variable: APP_SECRET');
   });
 
-  it('throws when PORT is not numeric', async () => {
-    await expect(loadConfig({ APP_SECRET: 'secret', PORT: 'not-a-number' })).rejects.toThrow('Environment variable PORT must be a finite number');
+  it('throws when PORT is not an integer', async () => {
+    await expect(loadConfig({ APP_SECRET: 'secret', PORT: 'not-a-number' })).rejects.toThrow('Environment variable PORT must be an integer from 1 to 65535');
   });
 
-  it('throws when REQUEST_TIMEOUT_MS is not numeric', async () => {
-    await expect(loadConfig({ APP_SECRET: 'secret', REQUEST_TIMEOUT_MS: 'not-a-number' })).rejects.toThrow('Environment variable REQUEST_TIMEOUT_MS must be a finite number');
+  it('throws when PORT is outside the valid range', async () => {
+    await expect(loadConfig({ APP_SECRET: 'secret', PORT: '65536' })).rejects.toThrow('Environment variable PORT must be an integer from 1 to 65535');
+  });
+
+  it('throws when REQUEST_TIMEOUT_MS is not an integer', async () => {
+    await expect(loadConfig({ APP_SECRET: 'secret', REQUEST_TIMEOUT_MS: 'not-a-number' })).rejects.toThrow('Environment variable REQUEST_TIMEOUT_MS must be a positive integer');
+  });
+
+  it('throws when REQUEST_TIMEOUT_MS is not positive', async () => {
+    await expect(loadConfig({ APP_SECRET: 'secret', REQUEST_TIMEOUT_MS: '0' })).rejects.toThrow('Environment variable REQUEST_TIMEOUT_MS must be a positive integer');
   });
 
   it('throws when BODY_LIMIT is not a byte size', async () => {
